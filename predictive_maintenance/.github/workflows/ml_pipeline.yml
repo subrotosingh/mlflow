@@ -1,0 +1,46 @@
+# .github/workflows/ml_pipeline.yml
+name: ML Pipeline CI/CD
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 0 * * 0'  # Weekly retraining
+
+jobs:
+  train-and-deploy:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v2
+    
+    - name: Set up Python
+      uses: actions/setup-python@v2
+      with:
+        python-version: '3.9'
+    
+    - name: Install dependencies
+      run: pip install -r requirements.txt
+    
+    - name: Run tests
+      run: python -m pytest tests/ --cov=src
+    
+    - name: Run training pipeline
+      env:
+        MLFLOW_TRACKING_URI: ${{ secrets.MLFLOW_TRACKING_URI }}
+      run: |
+        mlflow run . \
+          -P data_path="data/raw/" \
+          -P model_type="xgboost" \
+          -P test_size=0.2
+    
+    - name: Evaluate model
+      env:
+        MLFLOW_TRACKING_URI: ${{ secrets.MLFLOW_TRACKING_URI }}
+      run: python src/evaluate.py
+    
+    - name: Deploy if metrics improve
+      if: success()
+      env:
+        MLFLOW_TRACKING_URI: ${{ secrets.MLFLOW_TRACKING_URI }}
+      run: python src/deploy_if_better.py

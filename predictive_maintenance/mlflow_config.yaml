@@ -1,0 +1,6 @@
+# mlflow_config.yaml
+tracking_uri: "http://mlflow-server:5000"
+registry_uri: "sqlite:///mlflow.db"
+default_artifact_root: "s3://mlflow-artifacts/"
+experiment_name: "predictive-maintenance"
+run_name: "xgboost-{timestamp}"

@@ -1,0 +1,23 @@
+# MLproject
+name: predictive-maintenance
+conda_env: conda.yaml
+
+entry_points:
+  main:
+    parameters:
+      data_path: {type: str, default: "data/raw/"}
+      model_type: {type: str, default: "xgboost"}
+      test_size: {type: float, default: 0.2}
+      retrain: {type: str, default: "false"}
+    command: "python pipeline.py --data-path {data_path} --model-type {model_type} --test-size {test_size} --retrain {retrain}"
+  
+  train:
+    parameters:
+      experiment_name: {type: str, default: "training"}
+    command: "python src/train.py --experiment-name {experiment_name}"
+  
+  serve:
+    parameters:
+      model_version: {type: str, default: "Production"}
+      port: {type: int, default: 5000}
+    command: "mlflow models serve -m models:/equipment-failure-predictor/{model_version} -p {port} --no-conda"
